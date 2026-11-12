@@ -1,0 +1,65 @@
+services:
+  rag_api:
+    build:
+        context: rag
+        platforms:
+          - linux/arm64
+        network: host
+        args:
+          APP_NAME: rag_app
+          VERSION: dev
+          HASH: __HASH__
+        tags:
+          - rag_api
+    image: rag_api
+    container_name: rag_api
+    volumes:
+      - ./rag/app/:/usr/local/rag_app/app
+    environment:
+      - ENV_FOR_DYNACONF=development
+    ports:
+      - "8000:8000"
+    networks:
+      main:
+        aliases:
+          - 'rag.api.lan'
+    restart: unless-stopped
+  vllm:
+    image: vllm/vllm-openai-cpu:latest-arm64
+    container_name: vllm
+    command: ["Qwen/Qwen3-0.6B", "--max-model-len", "4096", "--gpu-memory-utilization", "0.5"]
+    shm_size: "1gb"
+    ports:
+      - "5001:8000"
+    networks:
+      main:
+        aliases:
+          - 'vllm.web.lan'
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    # command: ["run", "Qwen/Qwen3-0.6B"]
+    ports:
+      - "11434:11434"
+    networks:
+      main:
+        aliases:
+          - 'ollama.web.lan'
+    restart: unless-stopped
+  chroma:
+    image: chromadb/chroma:1.2.2
+    container_name: chroma
+    ports:
+      - "8001:8000"
+    networks:
+      main:
+        aliases:
+          - 'chroma.web.lan'
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8000'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  main:
