@@ -8,7 +8,7 @@ import app.main as main_module
 from app.infrastructure.chroma import get_knowledge_base_collection
 from app.infrastructure.llm import LLMEmbedder
 from app.main import app
-from app.settings import LLM_API_URL, OLLAMA_EMBEDDING_MODEL_QWEN
+from app.settings import LLM_API_URL, OLLAMA_EMBEDDING_MODEL
 from app.tests.conftest import (
     SEED_DOCUMENTS,
     get_bad_llm_embedded,
@@ -97,7 +97,7 @@ class TestAPIRag:
             assert isinstance(metadata["timestamp"], float)
 
         # the stored vectors are the ones given by ollama for the same chunks
-        embedder = LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL_QWEN, base_url=LLM_API_URL)
+        embedder = LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL, base_url=LLM_API_URL)
         ollama_embeddings = await embedder.get_embeddings(stored["documents"])
         for stored_vector, ollama_vector in zip(stored["embeddings"], ollama_embeddings):
             a, b = np.asarray(stored_vector), np.asarray(ollama_vector)

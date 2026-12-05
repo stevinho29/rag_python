@@ -33,10 +33,15 @@ class KnowledgeBaseRepository:
         results = await self.collection.query(query_texts=[text], n_results=top_k)
         return results
 
-    async def query(self, contains: str | None = None, texts: list[str] | None = [""], metadatas: dict[str, str] | None = None, top_k: int = 10) -> Source:
+    async def get_by_text_embedding(self, embedding: list[float], top_k: int = 5) -> list[dict]:
+        results = await self.collection.query(query_embeddings=[embedding], n_results=top_k)
+        return results
+    
+    async def query(self, contains: str | None = None, embeddings: list[list[float]] | None = None, texts: list[str] | None = [""], metadatas: dict[str, str] | None = None, top_k: int = 10) -> Source:
 
         query_results: QueryResult = await self.collection.query(
             query_texts=texts,
+            query_embeddings=embeddings,
             n_results=top_k,
             where=metadatas,
             where_document={"$contains": contains} if contains else None,

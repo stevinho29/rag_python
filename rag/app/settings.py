@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -9,18 +10,31 @@ RERANK_ENABLED = os.getenv("RERANK_ENABLED", "true").lower() == "true"
 
 CHUNK_SIZE = 256  # 512 1024 change to test better performance
 
-SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_BAAI = "BAAI/bge-m3"
-SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN = "Qwen/Qwen3-Embedding-0.6B"
-SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_GOOGLE = "google/embeddinggemma-2"
+@dataclass(frozen=True)
+class ModelProfile:
+    hf_embedding: str  # tokenizer (chunking) and Chroma SentenceTransformer
+    ollama_embedding: str
+    ollama_inference: str
 
-OLLAMA_EMBEDDING_MODEL_QWEN = "qwen3-embedding:0.6b"
-OLLAMA_INFERENCE_MODEL_QWEN = "qwen3:0.6b"
+
+MODEL_PROFILES = {
+    "qwen": ModelProfile("Qwen/Qwen3-Embedding-0.6B", "qwen3-embedding:0.6b", "qwen3:0.6b"),
+    "baai": ModelProfile("BAAI/bge-m3", "bge-m3:latest", "qwen3:0.6b"),  # bge-m3 cannot generate
+    "gemma": ModelProfile("google/embeddinggemma-2", "embeddinggemma-2:latest", "gemma2:2b"),
+}
+
+# Select the models with the MODEL_PROFILE environment variable
+PROFILE = MODEL_PROFILES[os.getenv("MODEL_PROFILE", "qwen")]
+
+EMBEDDING_MODEL = PROFILE.hf_embedding
+OLLAMA_EMBEDDING_MODEL = PROFILE.ollama_embedding
+OLLAMA_INFERENCE_MODEL = PROFILE.ollama_inference
+
 
 def normalize_embedding_model(model: str):
     return model.replace("/", "-")
 
 
-EMBEDDING_MODEL = SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN  # Change this to EMBEDDING_MODEL_QWEN or EMBEDDING_MODEL_GOOGLE as needed
 BGE_MAX_TOKENS = 8192
 
 

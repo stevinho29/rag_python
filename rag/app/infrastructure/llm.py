@@ -4,7 +4,6 @@ from openai import OpenAI
 from openai.resources.embeddings import Embeddings
 from openai.types import CreateEmbeddingResponse
 from app.entities import RetrievedDocument
-from app.settings import INFERENCE_MODEL, LLM_API_URL, OLLAMA_EMBEDDING_MODEL_QWEN, OLLAMA_INFERENCE_MODEL_QWEN
 
 logger = logging.getLogger(__name__)
 

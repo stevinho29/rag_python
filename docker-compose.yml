@@ -24,6 +24,9 @@ services:
         aliases:
           - 'rag.api.lan'
     restart: unless-stopped
+    depends_on:
+      - ollama
+      - chroma
   vllm:
     image: vllm/vllm-openai-cpu:latest-arm64
     container_name: vllm

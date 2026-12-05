@@ -37,7 +37,7 @@ class IngestionCore:
 
         start = time()
         source = Source(
-            ids=[f"{hash_file(c)}" for c in chunks],
+            ids=[f"{metadatas["source_id"]}:{i}" for i, c in enumerate(chunks)],
             embeddings=embeddings,
             documents=[chunk for chunk in chunks],
             metadatas=[dict(meta) for _ in chunks],

@@ -15,7 +15,7 @@ WORKDIR $APP_PATH
 # Dépendances d'abord (meilleur cache de build)
 COPY pyproject.toml uv.lock .python-version ./
 RUN pip install uv && \
-    uv sync --locked --no-dev --no-install-project
+    uv sync --locked --no-install-project
 
 COPY app ./app
 

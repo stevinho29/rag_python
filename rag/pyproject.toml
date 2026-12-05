@@ -11,12 +11,15 @@ dependencies = [
     "httpx>=0.28.1",
     "langchain-text-splitters>=1.1.3",
     "openai>=3.24.0",
+    "pillow>=13.0.0",
+    "plotly[express]>=7.2.0",
     "pydantic>=2.13.5",
     "pypdf>=6.19.0",
     "python-docx>=1.2.0",
     "python-multipart>=0.0.32",
     "sentence-transformers>=6.1.0",
     "torch>=2.14.1",
+    "torchvision>=0.29.2",
     "transformers>=5.19.0",
     "uvicorn>=0.54.0",
 ]
@@ -24,17 +27,20 @@ dependencies = [
 [dependency-groups]
 dev = [
     "deepeval>=2.9.3",
+    "pandas>=3.1.2",
     "pytest>=9.0.3",
     "pytest-asyncio>=1.3.0",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+addopts = "-rP"
 
 # Torch from PyPI on Linux ships the CUDA wheels (nvidia-*, several GB): the
 # image has no GPU, so take the CPU build there. macOS wheels are already CPU.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

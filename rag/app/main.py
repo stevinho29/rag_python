@@ -39,12 +39,10 @@ from app.infrastructure.knowledge_base_repository import KnowledgeBaseRepository
 from app.infrastructure.llm import LLMEmbedder, LLMInference
 from app.logging import setup_logging
 from app.settings import (
-    SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_BAAI,
-    SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_GOOGLE,
-    SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN,
+    MODEL_PROFILES,
     normalize_embedding_model,
-    OLLAMA_EMBEDDING_MODEL_QWEN,
-    OLLAMA_INFERENCE_MODEL_QWEN,
+    OLLAMA_EMBEDDING_MODEL,
+    OLLAMA_INFERENCE_MODEL,
     LLM_API_URL
 )
 
@@ -86,17 +84,12 @@ class GetSource(BaseModel):
         return self
 
 
+EmbeddingModelName = Literal[tuple(p.hf_embedding for p in MODEL_PROFILES.values())]
+
+
 class PostMigrate(BaseModel):
-    old_model: Literal[
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_BAAI}",
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_GOOGLE}",
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN}",
-    ]
-    new_model: Literal[
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_BAAI}",
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_GOOGLE}",
-        f"{SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN}",
-    ]
+    old_model: EmbeddingModelName
+    new_model: EmbeddingModelName
 
 
 class PostExplain(BaseModel):
@@ -123,11 +116,11 @@ def get_extractor() -> TextExtractor:
 
 
 def get_llm_completion() -> LLMInference:
-    return LLMInference(model_name=OLLAMA_INFERENCE_MODEL_QWEN, base_url=LLM_API_URL)
+    return LLMInference(model_name=OLLAMA_INFERENCE_MODEL, base_url=LLM_API_URL)
 
 
 def get_llm_embedder() -> LLMEmbedder:
-    return LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL_QWEN, base_url=LLM_API_URL)
+    return LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL, base_url=LLM_API_URL)
 
 
 def get_knowledge_base_repository(
@@ -148,7 +141,9 @@ async def explain(
     logger.info(f"Received explain request: {body.query}")
 
     retrieval_context = await Retrieval(
-        knowledge_repo=knowledge_base_repo
+        knowledge_repo=knowledge_base_repo,
+        embedder=get_llm_embedder()
+
     ).get_retrieval_context(query=body.query, top_k=body.top_k)
 
     answer = await llm.get_completion(body.query, retrieval_context)

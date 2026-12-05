@@ -1,3 +1,6 @@
+from datetime import datetime
+from pathlib import Path
+
 from pytest import fixture
 
 from app import settings
@@ -10,13 +13,13 @@ from app.infrastructure.knowledge_base_repository import KnowledgeBaseRepository
 from app.infrastructure.llm import LLMEmbedder, LLMInference
 from app.settings import (
     LLM_API_URL,
-    OLLAMA_EMBEDDING_MODEL_QWEN,
-    OLLAMA_INFERENCE_MODEL_QWEN,
-    SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN,
-    normalize_embedding_model,
+    OLLAMA_EMBEDDING_MODEL,
+    OLLAMA_INFERENCE_MODEL
 )
+from app.extractor import TextExtractor
+from app.tests.retrieval_test_data import RETRIEVAL_DOCUMENTS
 
-COLLECTION_NAME = f"test_{normalize_embedding_model(SENTENCE_TRANSFORMERS_EMBEDDING_MODEL_QWEN)}"
+COLLECTION_NAME = "test_embedding"
 
 SEED_DOCUMENTS = {
     "energy": {
@@ -86,12 +89,15 @@ async def chroma_collection():
 def get_repository(chroma_collection):
     return KnowledgeBaseRepository(collection=chroma_collection)
 
-
 @fixture
-async def seeded_sources(get_repository):
+def get_llm_embedder():
+    return LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL, base_url=LLM_API_URL)
+    
+@fixture
+async def seeded_sources(get_repository, get_llm_embedder):
     """Ingest the SEED_DOCUMENTS (real Ollama embeddings) into the real test collection."""
     ingestion = IngestionCore(
-        embedder=LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL_QWEN, base_url=LLM_API_URL)
+        embedder=get_llm_embedder
     )
     sources = {}
     for name, doc in SEED_DOCUMENTS.items():
@@ -108,6 +114,20 @@ async def seeded_sources(get_repository):
         sources[name] = source
     return sources
 
+@fixture
+async def seed_retrieval_documents(get_repository, get_llm_embedder):
+    ingestion = IngestionCore(
+        embedder=get_llm_embedder
+    )
+    for doc in RETRIEVAL_DOCUMENTS:
+        metadatas = {
+            "source_id": doc["id"]
+        }
+        filename = f"{doc['id']}.txt"
+        text = doc["text"]
+        source = await ingestion.ingest(text=text, filename=filename, metadatas=metadatas)
+        await get_repository.add_entry(source)
+    return source
 
 class MockKnowledgeBaseRepository:
     def add_entry(self, *args, **kwargs):
@@ -122,8 +142,8 @@ def get_bad_repository():
 
 
 def get_bad_llm_inferrer():
-    return LLMInference(model_name=OLLAMA_INFERENCE_MODEL_QWEN, base_url="http://localhost:29929")
+    return LLMInference(model_name=OLLAMA_INFERENCE_MODEL, base_url="http://localhost:29929")
 
 
 def get_bad_llm_embedded():
-    return LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL_QWEN, base_url="http://localhost:29929")
+    return LLMEmbedder(model_name=OLLAMA_EMBEDDING_MODEL, base_url="http://localhost:29929")
