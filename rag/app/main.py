@@ -136,13 +136,14 @@ async def explain(
     knowledge_base_repo: Annotated[
         KnowledgeBaseRepository, Depends(get_knowledge_base_repository)
     ],
+    embedder: Annotated[LLMEmbedder, Depends(get_llm_embedder)]
 ):
     # Log the incoming request
     logger.info(f"Received explain request: {body.query}")
 
     retrieval_context = await Retrieval(
         knowledge_repo=knowledge_base_repo,
-        embedder=get_llm_embedder()
+        embedder=embedder
 
     ).get_retrieval_context(query=body.query, top_k=body.top_k)
 
@@ -209,7 +210,7 @@ async def get_sources(
     # For demonstration purposes, we'll return a static list of sources.
     sources = await knowledge_base_repo.query(
         texts=body.semantic,
-        contains=body.contains,
+        document_contains=body.contains,
         metadatas=body.metadatas,
         top_k=body.top_k,
     )

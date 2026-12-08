@@ -37,14 +37,14 @@ class KnowledgeBaseRepository:
         results = await self.collection.query(query_embeddings=[embedding], n_results=top_k)
         return results
     
-    async def query(self, contains: str | None = None, embeddings: list[list[float]] | None = None, texts: list[str] | None = [""], metadatas: dict[str, str] | None = None, top_k: int = 10) -> Source:
+    async def query(self, document_contains: str | None = None, embeddings: list[list[float]] | None = None, texts: list[str] | None = [""], metadatas: dict[str, str] | None = None, top_k: int = 10) -> Source:
 
         query_results: QueryResult = await self.collection.query(
             query_texts=texts,
             query_embeddings=embeddings,
             n_results=top_k,
             where=metadatas,
-            where_document={"$contains": contains} if contains else None,
+            where_document={"$contains": document_contains} if document_contains else None,
             include=["embeddings", "metadatas", "documents", "distances", "uris"]
         )
         logger.info("Query results retrieved with success")
