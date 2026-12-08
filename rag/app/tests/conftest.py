@@ -17,7 +17,8 @@ from app.settings import (
     OLLAMA_INFERENCE_MODEL
 )
 from app.extractor import TextExtractor
-from app.tests.retrieval_test_data import RETRIEVAL_DOCUMENTS
+from app.tests.latency import timer
+from app.tests.retrieval_datasets import get_dataset
 
 COLLECTION_NAME = "test_embedding"
 
@@ -115,19 +116,33 @@ async def seeded_sources(get_repository, get_llm_embedder):
     return sources
 
 @fixture
-async def seed_retrieval_documents(get_repository, get_llm_embedder):
+def retrieval_dataset():
+    """Dataset selected by the RETRIEVAL_DATASET env var (tuning | final)."""
+    return get_dataset()
+
+
+@fixture
+async def seed_retrieval_documents(get_repository, get_llm_embedder, retrieval_dataset):
+    """Ingest the selected dataset and return per-document latencies (seconds).
+
+    - "ingest": chunking + embedding (IngestionCore.ingest)
+    - "store": write to the vector store (repository.add_entry)
+    """
     ingestion = IngestionCore(
         embedder=get_llm_embedder
     )
-    for doc in RETRIEVAL_DOCUMENTS:
+    latencies = {"ingest": [], "store": []}
+    for doc in retrieval_dataset["documents"]:
         metadatas = {
             "source_id": doc["id"]
         }
         filename = f"{doc['id']}.txt"
         text = doc["text"]
-        source = await ingestion.ingest(text=text, filename=filename, metadatas=metadatas)
-        await get_repository.add_entry(source)
-    return source
+        with timer(latencies["ingest"]):
+            source = await ingestion.ingest(text=text, filename=filename, metadatas=metadatas)
+        with timer(latencies["store"]):
+            await get_repository.add_entry(source)
+    return latencies
 
 class MockKnowledgeBaseRepository:
     def add_entry(self, *args, **kwargs):

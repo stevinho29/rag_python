@@ -38,11 +38,11 @@ def normalize_embedding_model(model: str):
 BGE_MAX_TOKENS = 8192
 
 
-CHROMA_HOST = "chroma.web.lan"
-CHROMA_PORT = 8000
+CHROMA_HOST = os.getenv("CHROMA_HOST", "chroma.web.lan")
+CHROMA_PORT = int(os.getenv("CHROMA_PORT", "8000"))
 
-LLM_HOST = "ollama.web.lan"
-LLM_PORT = 11434
+LLM_HOST = os.getenv("LLM_HOST", "ollama.web.lan")
+LLM_PORT = int(os.getenv("LLM_PORT", "11434"))
 LLM_API_URL = f"http://{LLM_HOST}:{LLM_PORT}/v1"
 
 

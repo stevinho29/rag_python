@@ -4,6 +4,7 @@ from functools import lru_cache
 from sentence_transformers import CrossEncoder
 from app import settings
 from app.settings import BASE_DIR
+
 RERANKER_MODEL = "BAAI/bge-reranker-large"
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ def rerank(query: str, documents:list[str]) -> list[int]:
             key=lambda i: scores[i], 
             reverse=True
     )
-    # 7. Afficher les résultats ré-ordonnés
+  
     print(f"Requête : {query}\n")
     print("--- Documents triés par le Reranker ---")
     for doc, score in reranked_results:
@@ -75,7 +76,7 @@ def filter_results_by_distance(ids:list[str], documents:list[str], metadatas:lis
         else:
             break
     filtered_docs = documents[:index]
-    filtered_metadatas = metadatas[0][:index] if metadatas else [{} for _ in filtered_docs]
+    filtered_metadatas = metadatas[:index] if metadatas else [{} for _ in filtered_docs]
     filtered_distances = distances[:index]
     filtered_ids = ids[:index]
     return filtered_ids, filtered_docs, filtered_metadatas, filtered_distances
